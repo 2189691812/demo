@@ -1,0 +1,1614 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智慧养殖管理系统 - SmartAqua</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js">
+    </script>
+    <style>
+        :root {
+            --bg-dark: #0f1a2e;
+            --bg-sidebar: #111d32;
+            --bg-content: #f4f6f9;
+            --bg-card: #ffffff;
+            --primary: #10b981;
+            --primary-dark: #059669;
+            --primary-light: #d1fae5;
+            --accent: #3b82f6;
+            --accent-light: #dbeafe;
+            --warning: #f59e0b;
+            --warning-light: #fef3c7;
+            --danger: #ef4444;
+            --danger-light: #fee2e2;
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --text-muted: #94a3b8;
+            --border: #e2e8f0;
+            --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+            --shadow: 0 4px 6px rgba(0, 0, 0, 0.07), 0 2px 4px rgba(0, 0, 0, 0.05);
+            --shadow-lg: 0 10px 25px rgba(0, 0, 0, 0.1), 0 4px 10px rgba(0, 0, 0, 0.06);
+            --radius-sm: 8px;
+            --radius: 12px;
+            --radius-lg: 16px;
+            --transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            --sidebar-width: 240px;
+            --header-height: 60px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', sans-serif;
+            background: var(--bg-content);
+            color: var(--text-primary);
+            display: flex;
+            min-height: 100vh;
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ========== SIDEBAR ========== */
+        .sidebar {
+            width: var(--sidebar-width);
+            background: var(--bg-sidebar);
+            color: #cbd5e1;
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid rgba(255, 255, 255, 0.06);
+            transition: transform var(--transition);
+            overflow-y: auto;
+        }
+        .sidebar-logo {
+            padding: 20px 20px 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            flex-shrink: 0;
+        }
+        .sidebar-logo .logo-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--primary), #34d399);
+            border-radius: var(--radius-sm);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+        }
+        .sidebar-logo .logo-text {
+            font-weight: 700;
+            font-size: 17px;
+            color: #f1f5f9;
+            letter-spacing: -0.3px;
+        }
+        .sidebar-logo .logo-sub {
+            font-size: 11px;
+            color: #94a3b8;
+            font-weight: 400;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+        .sidebar-nav {
+            flex: 1;
+            padding: 12px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .sidebar-nav .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 11px 14px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: all var(--transition);
+            font-size: 14px;
+            font-weight: 500;
+            color: #94a3b8;
+            text-decoration: none;
+            position: relative;
+            user-select: none;
+        }
+        .sidebar-nav .nav-item:hover {
+            background: rgba(255, 255, 255, 0.04);
+            color: #e2e8f0;
+        }
+        .sidebar-nav .nav-item.active {
+            background: rgba(16, 185, 129, 0.15);
+            color: #10b981;
+            font-weight: 600;
+        }
+        .sidebar-nav .nav-item.active::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 10px;
+            bottom: 10px;
+            width: 3px;
+            background: var(--primary);
+            border-radius: 0 4px 4px 0;
+        }
+        .nav-icon {
+            font-size: 18px;
+            width: 22px;
+            text-align: center;
+            flex-shrink: 0;
+        }
+        .sidebar-footer {
+            padding: 16px 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            font-size: 12px;
+            color: #64748b;
+            flex-shrink: 0;
+            text-align: center;
+        }
+        .sidebar-footer .status-dot {
+            display: inline-block;
+            width: 7px;
+            height: 7px;
+            background: #10b981;
+            border-radius: 50%;
+            margin-right: 6px;
+            animation: pulse-dot 2s infinite;
+        }
+        @keyframes pulse-dot {
+            0%,
+            100% {
+                box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.5);
+            }
+            50% {
+                box-shadow: 0 0 0 8px rgba(16, 185, 129, 0);
+            }
+        }
+
+        /* ========== MAIN CONTENT ========== */
+        .main-content {
+            margin-left: var(--sidebar-width);
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+        .top-bar {
+            height: var(--header-height);
+            background: var(--bg-card);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 28px;
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            gap: 16px;
+        }
+        .top-bar .page-title {
+            font-weight: 700;
+            font-size: 18px;
+            color: var(--text-primary);
+            letter-spacing: -0.2px;
+        }
+        .top-bar .breadcrumb {
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+        .top-bar-actions {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        .btn {
+            padding: 9px 18px;
+            border-radius: var(--radius-sm);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            transition: all var(--transition);
+            letter-spacing: 0.2px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+        }
+        .btn-primary {
+            background: var(--primary);
+            color: #fff;
+        }
+        .btn-primary:hover {
+            background: var(--primary-dark);
+            box-shadow: var(--shadow);
+            transform: translateY(-1px);
+        }
+        .btn-outline {
+            background: #fff;
+            color: var(--text-primary);
+            border: 1.5px solid var(--border);
+        }
+        .btn-outline:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+            background: var(--primary-light);
+        }
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 12px;
+            border-radius: 6px;
+        }
+        .btn-warning {
+            background: var(--warning);
+            color: #fff;
+        }
+        .btn-warning:hover {
+            background: #d97706;
+        }
+        .btn-danger {
+            background: var(--danger);
+            color: #fff;
+        }
+        .btn-danger:hover {
+            background: #dc2626;
+        }
+        .btn-accent {
+            background: var(--accent);
+            color: #fff;
+        }
+        .btn-accent:hover {
+            background: #2563eb;
+        }
+        .content-area {
+            flex: 1;
+            padding: 24px 28px;
+            overflow-y: auto;
+        }
+        .page {
+            display: none;
+        }
+        .page.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* ========== CARDS & GRID ========== */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 18px;
+            margin-bottom: 24px;
+        }
+        .stat-card {
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            padding: 20px 22px;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--border);
+            transition: all var(--transition);
+            cursor: default;
+            position: relative;
+            overflow: hidden;
+        }
+        .stat-card:hover {
+            box-shadow: var(--shadow-lg);
+            transform: translateY(-2px);
+        }
+        .stat-card .stat-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: var(--radius-sm);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            margin-bottom: 12px;
+        }
+        .stat-card .stat-value {
+            font-size: 30px;
+            font-weight: 700;
+            letter-spacing: -1px;
+            color: var(--text-primary);
+        }
+        .stat-card .stat-label {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+        .stat-card .stat-change {
+            font-size: 12px;
+            font-weight: 600;
+            margin-top: 4px;
+        }
+        .stat-change.up {
+            color: var(--primary);
+        }
+        .stat-change.down {
+            color: var(--danger);
+        }
+        .card {
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--border);
+            padding: 22px;
+            margin-bottom: 20px;
+            transition: all var(--transition);
+        }
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .card-title {
+            font-weight: 700;
+            font-size: 16px;
+            color: var(--text-primary);
+            letter-spacing: -0.2px;
+        }
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 18px;
+        }
+        @media (max-width: 1100px) {
+            .grid-2,
+            .grid-3 {
+                grid-template-columns: 1fr;
+            }
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+            .sidebar.open {
+                transform: translateX(0);
+            }
+            .main-content {
+                margin-left: 0;
+            }
+            .stats-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+            .top-bar {
+                padding: 0 16px;
+            }
+            .content-area {
+                padding: 16px;
+            }
+        }
+
+        /* ========== TABLES ========== */
+        .table-wrap {
+            overflow-x: auto;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        table th,
+        table td {
+            padding: 11px 14px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+            white-space: nowrap;
+        }
+        table th {
+            background: #f8fafc;
+            font-weight: 600;
+            color: var(--text-secondary);
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        table tbody tr {
+            transition: background var(--transition);
+        }
+        table tbody tr:hover {
+            background: #f8fafc;
+        }
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.3px;
+        }
+        .badge-success {
+            background: var(--primary-light);
+            color: #065f46;
+        }
+        .badge-warning {
+            background: var(--warning-light);
+            color: #92400e;
+        }
+        .badge-danger {
+            background: var(--danger-light);
+            color: #991b1b;
+        }
+        .badge-info {
+            background: var(--accent-light);
+            color: #1e40af;
+        }
+        .badge-neutral {
+            background: #f1f5f9;
+            color: #475569;
+        }
+
+        /* ========== ALERTS & TOASTS ========== */
+        .toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .toast {
+            background: #1e293b;
+            color: #f1f5f9;
+            padding: 14px 20px;
+            border-radius: var(--radius-sm);
+            font-size: 13px;
+            font-weight: 500;
+            box-shadow: var(--shadow-lg);
+            animation: slideInRight 0.35s ease;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            max-width: 380px;
+            border-left: 4px solid var(--primary);
+        }
+        .toast.warning {
+            border-left-color: var(--warning);
+        }
+        .toast.danger {
+            border-left-color: var(--danger);
+        }
+        @keyframes slideInRight {
+            from {
+                opacity: 0;
+                transform: translateX(100px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        /* ========== GAUGE / METER ========== */
+        .gauge-row {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+        .gauge-item {
+            flex: 1;
+            min-width: 140px;
+            background: #f8fafc;
+            border-radius: var(--radius-sm);
+            padding: 16px;
+            text-align: center;
+            border: 1px solid var(--border);
+        }
+        .gauge-value {
+            font-size: 28px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+        .gauge-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+        .gauge-bar {
+            height: 6px;
+            border-radius: 3px;
+            margin-top: 8px;
+            background: #e2e8f0;
+            overflow: hidden;
+        }
+        .gauge-bar-fill {
+            height: 100%;
+            border-radius: 3px;
+            transition: width 0.6s ease;
+        }
+        .fill-green {
+            background: #10b981;
+        }
+        .fill-yellow {
+            background: #f59e0b;
+        }
+        .fill-red {
+            background: #ef4444;
+        }
+        .fill-blue {
+            background: #3b82f6;
+        }
+
+        /* ========== FEED CONTROL ========== */
+        .feed-control-panel {
+            display: flex;
+            gap: 24px;
+            flex-wrap: wrap;
+            align-items: flex-start;
+        }
+        .feed-slider-group {
+            flex: 1;
+            min-width: 200px;
+        }
+        .feed-slider-group label {
+            font-weight: 600;
+            font-size: 13px;
+            display: block;
+            margin-bottom: 6px;
+            color: var(--text-secondary);
+        }
+        .feed-slider-group input[type="range"] {
+            width: 100%;
+            accent-color: var(--primary);
+        }
+        .feed-amount-display {
+            font-size: 36px;
+            font-weight: 700;
+            color: var(--primary);
+            text-align: center;
+            padding: 10px;
+        }
+
+        /* ========== MOBILE NAV TOGGLE ========== */
+        .mobile-nav-toggle {
+            display: none;
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: var(--text-primary);
+            padding: 4px 8px;
+        }
+        @media (max-width: 768px) {
+            .mobile-nav-toggle {
+                display: block;
+            }
+        }
+
+        /* Pulse animation for live indicator */
+        .live-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--primary);
+        }
+        .live-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--primary);
+            border-radius: 50%;
+            animation: pulse-dot 1.5s infinite;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ==================== SIDEBAR ==================== -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-logo">
+            <div class="logo-icon">🐟</div>
+            <div>
+                <div class="logo-text">SmartAqua</div>
+                <div class="logo-sub">智慧养殖管理</div>
+            </div>
+        </div>
+        <nav class="sidebar-nav">
+            <div class="nav-item active" data-page="dashboard">
+                <span class="nav-icon">📊</span> 系统总览
+            </div>
+            <div class="nav-item" data-page="water-quality">
+                <span class="nav-icon">💧</span> 水质监控
+            </div>
+            <div class="nav-item" data-page="feed">
+                <span class="nav-icon">🍽️</span> 饲料投喂
+            </div>
+            <div class="nav-item" data-page="disease">
+                <span class="nav-icon">🦠</span> 病害预警
+            </div>
+            <div class="nav-item" data-page="management">
+                <span class="nav-icon">🏭</span> 养殖管理
+            </div>
+            <div class="nav-item" data-page="market">
+                <span class="nav-icon">📈</span> 市场信息
+            </div>
+        </nav>
+        <div class="sidebar-footer">
+            <span class="status-dot"></span> 系统运行中 · v2.1
+        </div>
+    </aside>
+
+    <!-- ==================== MAIN CONTENT ==================== -->
+    <div class="main-content" id="mainContent">
+        <!-- Top Bar -->
+        <header class="top-bar">
+            <div style="display:flex;align-items:center;gap:12px;">
+                <button class="mobile-nav-toggle" id="mobileNavToggle" title="菜单">☰</button>
+                <span class="page-title" id="pageTitle">📊 系统总览</span>
+            </div>
+            <div class="top-bar-actions">
+                <span class="live-indicator"><span class="live-dot"></span> 实时监控中</span>
+                <button class="btn btn-outline btn-sm" id="btnRefreshAll">🔄 刷新数据</button>
+                <span style="font-size:12px;color:var(--text-muted);" id="currentTime">--</span>
+            </div>
+        </header>
+
+        <!-- Content Area -->
+        <div class="content-area">
+
+            <!-- ========== PAGE: 系统总览 ========== -->
+            <div class="page active" id="page-dashboard">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background:#d1fae5;">🏊</div>
+                        <div class="stat-value" id="statPonds">12</div>
+                        <div class="stat-label">养殖池总数</div>
+                        <div class="stat-change up">▲ 2 个新增</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background:#dbeafe;">📡</div>
+                        <div class="stat-value" id="statDevices">48</div>
+                        <div class="stat-label">在线设备</div>
+                        <div class="stat-change up">● 全部在线</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background:#fef3c7;">🕐</div>
+                        <div class="stat-value" id="statFeedTotal">186<span style="font-size:16px;"> kg</span></div>
+                        <div class="stat-label">今日投喂量</div>
+                        <div class="stat-change up">▲ 12% vs 昨日</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background:#fee2e2;">⚠️</div>
+                        <div class="stat-value" id="statAlerts">3</div>
+                        <div class="stat-label">活跃预警</div>
+                        <div class="stat-change down">需立即处理</div>
+                    </div>
+                </div>
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">📈 水质趋势（24小时）</span>
+                            <button class="btn btn-outline btn-sm" onclick="updateDashboardChart()">刷新图表</button>
+                        </div>
+                        <canvas id="dashboardChart" height="220"></canvas>
+                    </div>
+                    <div class="card">
+                        <div class="card-header"><span class="card-title">🏊 养殖池实时状态</span></div>
+                        <div class="table-wrap">
+                            <table>
+                                <thead>
+                                    <tr><th>池编号</th><th>品种</th><th>水温</th><th>pH</th><th>溶解氧</th><th>状态</th></tr>
+                                </thead>
+                                <tbody id="pondStatusTable">
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ========== PAGE: 水质监控 ========== -->
+            <div class="page" id="page-water-quality">
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">💧 实时水质参数</span>
+                        <div style="display:flex;gap:8px;">
+                            <button class="btn btn-primary btn-sm" id="btnSimulateWater">🔄 模拟数据刷新</button>
+                            <select id="pondSelect" style="padding:7px 12px;border-radius:6px;border:1px solid var(--border);font-size:13px;">
+                                <option value="all">所有养殖池</option>
+                                <option value="P01">P01 - 南美白对虾</option>
+                                <option value="P02">P02 - 草鱼</option>
+                                <option value="P03">P03 - 罗非鱼</option>
+                                <option value="P04">P04 - 鲈鱼</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="gauge-row" id="waterGauges">
+                        <div class="gauge-item">
+                            <div class="gauge-value" style="color:#3b82f6;" id="wgTemp">26.5°C</div>
+                            <div class="gauge-label">水温</div>
+                            <div class="gauge-bar"><div class="gauge-bar-fill fill-blue" id="wgTempBar" style="width:65%;"></div></div>
+                            <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">适宜: 22-30°C</div>
+                        </div>
+                        <div class="gauge-item">
+                            <div class="gauge-value" style="color:#10b981;" id="wgPH">7.8</div>
+                            <div class="gauge-label">pH值</div>
+                            <div class="gauge-bar"><div class="gauge-bar-fill fill-green" id="wgPHBar" style="width:70%;"></div></div>
+                            <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">适宜: 6.5-8.5</div>
+                        </div>
+                        <div class="gauge-item">
+                            <div class="gauge-value" style="color:#10b981;" id="wgDO">6.2 mg/L</div>
+                            <div class="gauge-label">溶解氧</div>
+                            <div class="gauge-bar"><div class="gauge-bar-fill fill-green" id="wgDOBar" style="width:75%;"></div></div>
+                            <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">适宜: >5 mg/L</div>
+                        </div>
+                        <div class="gauge-item">
+                            <div class="gauge-value" style="color:#f59e0b;" id="wgNH3">0.18 mg/L</div>
+                            <div class="gauge-label">氨氮</div>
+                            <div class="gauge-bar"><div class="gauge-bar-fill fill-yellow" id="wgNH3Bar" style="width:35%;"></div></div>
+                            <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">警戒: <0.5 mg/L</div>
+                        </div>
+                        <div class="gauge-item">
+                            <div class="gauge-value" style="color:#64748b;" id="wgTurb">3.8 NTU</div>
+                            <div class="gauge-label">浊度</div>
+                            <div class="gauge-bar"><div class="gauge-bar-fill fill-blue" id="wgTurbBar" style="width:30%;"></div></div>
+                            <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">适宜: <10 NTU</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-header"><span class="card-title">📉 历史水质趋势</span></div>
+                        <canvas id="waterQualityChart" height="200"></canvas>
+                    </div>
+                    <div class="card">
+                        <div class="card-header"><span class="card-title">📋 水质检测记录</span></div>
+                        <div class="table-wrap">
+                            <table>
+                                <thead><tr><th>时间</th><th>池编号</th><th>水温</th><th>pH</th><th>溶解氧</th><th>氨氮</th><th>评级</th></tr></thead>
+                                <tbody id="waterLogTable"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ========== PAGE: 饲料投喂 ========== -->
+            <div class="page" id="page-feed">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background:#d1fae5;">📦</div>
+                        <div class="stat-value" id="feedStock">2,450<span style="font-size:14px;"> kg</span></div>
+                        <div class="stat-label">饲料库存</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background:#dbeafe;">⏰</div>
+                        <div class="stat-value" id="feedToday">186<span style="font-size:14px;"> kg</span></div>
+                        <div class="stat-label">今日已投喂</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background:#fef3c7;">📋</div>
+                        <div class="stat-value" id="feedPlans">8</div>
+                        <div class="stat-label">投喂计划</div>
+                    </div>
+                </div>
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-header"><span class="card-title">🎛️ 手动投喂控制</span></div>
+                        <div class="feed-control-panel">
+                            <div class="feed-slider-group">
+                                <label>选择养殖池</label>
+                                <select id="feedPondSelect" style="width:100%;padding:8px 12px;border-radius:6px;border:1px solid var(--border);font-size:13px;">
+                                    <option>P01 - 南美白对虾</option><option>P02 - 草鱼</option><option>P03 - 罗非鱼</option><option>P04 - 鲈鱼</option>
+                                </select>
+                            </div>
+                            <div class="feed-slider-group">
+                                <label>投喂量 (kg)</label>
+                                <input type="range" id="feedAmountSlider" min="1" max="50" value="15" step="1">
+                                <div class="feed-amount-display" id="feedAmountDisplay">15 kg</div>
+                            </div>
+                            <div style="display:flex;flex-direction:column;gap:8px;justify-content:flex-end;min-width:100px;">
+                                <button class="btn btn-primary" id="btnFeedNow">🚀 立即投喂</button>
+                                <button class="btn btn-outline btn-sm" id="btnFeedSchedule">📅 加入计划</button>
+                            </div>
+                        </div>
+                        <div id="feedResult" style="margin-top:14px;padding:12px;border-radius:8px;display:none;"></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header"><span class="card-title">📋 今日投喂记录</span></div>
+                        <div class="table-wrap">
+                            <table>
+                                <thead><tr><th>时间</th><th>池编号</th><th>饲料类型</th><th>投喂量</th><th>操作员</th><th>状态</th></tr></thead>
+                                <tbody id="feedLogTable"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header"><span class="card-title">📊 投喂量趋势（近7天）</span></div>
+                    <canvas id="feedTrendChart" height="180"></canvas>
+                </div>
+            </div>
+
+            <!-- ========== PAGE: 病害预警 ========== -->
+            <div class="page" id="page-disease">
+                <div class="stats-grid">
+                    <div class="stat-card" style="border-left:4px solid #ef4444;">
+                        <div class="stat-value" style="color:#ef4444;" id="alertCritical">1</div>
+                        <div class="stat-label">🔴 严重预警</div>
+                    </div>
+                    <div class="stat-card" style="border-left:4px solid #f59e0b;">
+                        <div class="stat-value" style="color:#f59e0b;" id="alertWarning">2</div>
+                        <div class="stat-label">🟡 警告</div>
+                    </div>
+                    <div class="stat-card" style="border-left:4px solid #3b82f6;">
+                        <div class="stat-value" style="color:#3b82f6;" id="alertInfo">5</div>
+                        <div class="stat-label">🔵 提示信息</div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">⚠️ 预警列表</span>
+                        <button class="btn btn-outline btn-sm" id="btnSimulateAlert">🔬 模拟触发预警</button>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead><tr><th>级别</th><th>时间</th><th>池编号</th><th>预警类型</th><th>描述</th><th>状态</th><th>操作</th></tr></thead>
+                            <tbody id="alertTable"></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header"><span class="card-title">📊 病害风险分析</span></div>
+                    <canvas id="diseaseRiskChart" height="180"></canvas>
+                </div>
+            </div>
+
+            <!-- ========== PAGE: 养殖管理 ========== -->
+            <div class="page" id="page-management">
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">🏭 养殖池管理</span>
+                        <button class="btn btn-primary btn-sm" id="btnAddPond">+ 添加养殖池</button>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead><tr><th>池编号</th><th>品种</th><th>投放日期</th><th>数量(尾)</th><th>平均体重(g)</th><th>预计收获</th><th>状态</th></tr></thead>
+                            <tbody id="pondManageTable"></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-header"><span class="card-title">📈 生长曲线</span></div>
+                        <canvas id="growthChart" height="180"></canvas>
+                    </div>
+                    <div class="card">
+                        <div class="card-header"><span class="card-title">📝 近期操作日志</span></div>
+                        <div class="table-wrap">
+                            <table>
+                                <thead><tr><th>时间</th><th>操作</th><th>详情</th></tr></thead>
+                                <tbody id="opLogTable"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ========== PAGE: 市场信息 ========== -->
+            <div class="page" id="page-market">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background:#d1fae5;">🦐</div>
+                        <div class="stat-value">¥42<span style="font-size:14px;">/kg</span></div>
+                        <div class="stat-label">南美白对虾均价</div>
+                        <div class="stat-change up">▲ 3.2%</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background:#dbeafe;">🐟</div>
+                        <div class="stat-value">¥18<span style="font-size:14px;">/kg</span></div>
+                        <div class="stat-label">草鱼均价</div>
+                        <div class="stat-change down">▼ 1.1%</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background:#fef3c7;">📰</div>
+                        <div class="stat-value">6<span style="font-size:14px;">条</span></div>
+                        <div class="stat-label">今日市场动态</div>
+                    </div>
+                </div>
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-header"><span class="card-title">💹 价格走势（30天）</span></div>
+                        <canvas id="marketPriceChart" height="200"></canvas>
+                    </div>
+                    <div class="card">
+                        <div class="card-header"><span class="card-title">📋 行情快报</span></div>
+                        <div class="table-wrap">
+                            <table>
+                                <thead><tr><th>品种</th><th>规格</th><th>批发价</th><th>零售价</th><th>涨跌</th><th>趋势</th></tr></thead>
+                                <tbody id="marketTable"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script>
+        (function() {
+            // ==================== NAVIGATION ====================
+            const navItems = document.querySelectorAll('.nav-item');
+            const pages = document.querySelectorAll('.page');
+            const pageTitle = document.getElementById('pageTitle');
+            const pageTitles = {
+                'dashboard': '📊 系统总览',
+                'water-quality': '💧 水质监控',
+                'feed': '🍽️ 饲料投喂',
+                'disease': '🦠 病害预警',
+                'management': '🏭 养殖管理',
+                'market': '📈 市场信息'
+            };
+
+            function navigateTo(pageName) {
+                navItems.forEach(n => n.classList.remove('active'));
+                pages.forEach(p => p.classList.remove('active'));
+                const targetNav = document.querySelector(`.nav-item[data-page="${pageName}"]`);
+                const targetPage = document.getElementById(`page-${pageName}`);
+                if (targetNav) targetNav.classList.add('active');
+                if (targetPage) targetPage.classList.add('active');
+                if (pageTitle && pageTitles[pageName]) pageTitle.textContent = pageTitles[pageName];
+                // 关闭移动端侧边栏
+                if (window.innerWidth <= 768) {
+                    document.getElementById('sidebar').classList.remove('open');
+                }
+                // 页面切换时刷新相关图表
+                setTimeout(refreshVisibleCharts, 200);
+            }
+
+            navItems.forEach(item => {
+                item.addEventListener('click', () => {
+                    const pageName = item.getAttribute('data-page');
+                    navigateTo(pageName);
+                });
+            });
+
+            // Mobile toggle
+            document.getElementById('mobileNavToggle').addEventListener('click', () => {
+                document.getElementById('sidebar').classList.toggle('open');
+            });
+
+            // ==================== TOAST ====================
+            function showToast(message, type = 'info') {
+                const container = document.getElementById('toastContainer');
+                const toast = document.createElement('div');
+                toast.className = `toast ${type}`;
+                toast.textContent = message;
+                container.appendChild(toast);
+                setTimeout(() => {
+                    toast.style.opacity = '0';
+                    toast.style.transform = 'translateX(100px)';
+                    toast.style.transition = 'all 0.3s ease';
+                    setTimeout(() => toast.remove(), 300);
+                }, 3000);
+            }
+
+            // ==================== CLOCK ====================
+            function updateClock() {
+                const now = new Date();
+                document.getElementById('currentTime').textContent =
+                    now.toLocaleString('zh-CN', { hour: '2-digit', minute: '2-digit', second: '2-digit',
+                        year: 'numeric', month: '2-digit', day: '2-digit' });
+            }
+            updateClock();
+            setInterval(updateClock, 1000);
+
+            // ==================== SIMULATION DATA ====================
+            const pondNames = ['P01', 'P02', 'P03', 'P04', 'P05', 'P06', 'P07', 'P08', 'P09', 'P10', 'P11',
+            'P12'];
+            const species = ['南美白对虾', '草鱼', '罗非鱼', '鲈鱼', '鲤鱼', '鳜鱼', '鮰鱼', '黄颡鱼'];
+            const feedTypes = ['配合饲料A型', '配合饲料B型', '颗粒饲料', '膨化饲料', '生物饵料'];
+
+            function randomBetween(min, max) { return +(min + Math.random() * (max - min)).toFixed(1); }
+
+            function randomInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+
+            function nowStr() {
+                const d = new Date();
+                return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(
+                    2, '0') + ' ' +
+                    String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ':' + String(d
+                        .getSeconds()).padStart(2, '0');
+            }
+
+            function timeAgo(minutesAgo) {
+                const d = new Date(Date.now() - minutesAgo * 60000);
+                return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2,
+                    '0') + ' ' +
+                    String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+            }
+
+            // ==================== DASHBOARD ====================
+            let dashboardChartInstance = null;
+
+            function renderDashboardChart() {
+                const ctx = document.getElementById('dashboardChart');
+                if (!ctx) return;
+                const labels = [];
+                for (let i = 23; i >= 0; i--) {
+                    const t = new Date(Date.now() - i * 3600000);
+                    labels.push(t.getHours() + ':00');
+                }
+                const tempData = labels.map(() => randomBetween(24, 29));
+                const doData = labels.map(() => randomBetween(4.5, 7.5));
+                const phData = labels.map(() => randomBetween(6.8, 8.2));
+
+                if (dashboardChartInstance) dashboardChartInstance.destroy();
+                dashboardChartInstance = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: labels,
+                        datasets: [
+                            { label: '水温 (°C)', data: tempData, borderColor: '#3b82f6',
+                                backgroundColor: 'rgba(59,130,246,0.08)', fill: true, tension: 0.4,
+                                pointRadius: 1, borderWidth: 2 },
+                            { label: '溶解氧 (mg/L)', data: doData, borderColor: '#10b981',
+                                backgroundColor: 'rgba(16,185,129,0.06)', fill: true, tension: 0.4,
+                                pointRadius: 1, borderWidth: 2 },
+                            { label: 'pH值', data: phData, borderColor: '#f59e0b',
+                                backgroundColor: 'rgba(245,158,11,0.05)', fill: true, tension: 0.4,
+                                pointRadius: 1, borderWidth: 2, yAxisID: 'y1' },
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: { legend: { position: 'bottom', labels: { usePointStyle: true,
+                                padding: 20 } } },
+                        scales: {
+                            y: { title: { display: true, text: '°C / mg/L' }, min: 0, max: 35 },
+                            y1: { position: 'right', title: { display: true, text: 'pH' }, min: 5, max: 10,
+                                grid: { drawOnChartArea: false } },
+                        }
+                    }
+                });
+            }
+
+            function renderPondStatusTable() {
+                const tbody = document.getElementById('pondStatusTable');
+                if (!tbody) return;
+                let html = '';
+                for (let i = 0; i < 6; i++) {
+                    const temp = randomBetween(23, 30);
+                    const ph = randomBetween(6.5, 8.5);
+                    const doVal = randomBetween(4.0, 8.0);
+                    let statusBadge = 'badge-success';
+                    let statusText = '正常';
+                    if (doVal < 5.0 || ph > 8.3 || ph < 6.6) { statusBadge = 'badge-warning';
+                        statusText = '注意'; }
+                    if (doVal < 3.5) { statusBadge = 'badge-danger';
+                        statusText = '异常'; }
+                    html += `<tr>
+                <td><strong>P${String(i+1).padStart(2,'0')}</strong></td>
+                <td>${species[i % species.length]}</td>
+                <td>${temp.toFixed(1)}°C</td>
+                <td>${ph.toFixed(1)}</td>
+                <td>${doVal.toFixed(1)} mg/L</td>
+                <td><span class="badge ${statusBadge}">${statusText}</span></td>
+              </tr>`;
+                }
+                tbody.innerHTML = html;
+            }
+
+            function updateDashboardChart() {
+                renderDashboardChart();
+                showToast('✅ 仪表盘图表已刷新', 'info');
+            }
+
+            // ==================== WATER QUALITY ====================
+            let waterQualityChartInstance = null;
+
+            function simulateWaterData() {
+                const temp = randomBetween(22, 31);
+                const ph = randomBetween(6.3, 8.7);
+                const doVal = randomBetween(3.0, 8.5);
+                const nh3 = randomBetween(0.05, 0.6);
+                const turb = randomBetween(1.5, 12);
+
+                document.getElementById('wgTemp').textContent = temp.toFixed(1) + '°C';
+                document.getElementById('wgPH').textContent = ph.toFixed(1);
+                document.getElementById('wgDO').textContent = doVal.toFixed(1) + ' mg/L';
+                document.getElementById('wgNH3').textContent = nh3.toFixed(2) + ' mg/L';
+                document.getElementById('wgTurb').textContent = turb.toFixed(1) + ' NTU';
+
+                document.getElementById('wgTempBar').style.width = Math.min(100, (temp / 35) * 100) + '%';
+                document.getElementById('wgPHBar').style.width = Math.min(100, (ph / 10) * 100) + '%';
+                document.getElementById('wgDOBar').style.width = Math.min(100, (doVal / 10) * 100) + '%';
+                document.getElementById('wgNH3Bar').style.width = Math.min(100, (nh3 / 1) * 100) + '%';
+                document.getElementById('wgTurbBar').style.width = Math.min(100, (turb / 15) * 100) + '%';
+
+                // Color coding
+                const nh3Bar = document.getElementById('wgNH3Bar');
+                if (nh3 > 0.4) { nh3Bar.className = 'gauge-bar-fill fill-red'; } else if (nh3 > 0.2) { nh3Bar
+                        .className = 'gauge-bar-fill fill-yellow'; } else { nh3Bar.className =
+                        'gauge-bar-fill fill-green'; }
+
+                const doBar = document.getElementById('wgDOBar');
+                if (doVal < 4) { doBar.className = 'gauge-bar-fill fill-red'; } else if (doVal < 5.5) { doBar
+                        .className = 'gauge-bar-fill fill-yellow'; } else { doBar.className =
+                        'gauge-bar-fill fill-green'; }
+
+                // Update water log table
+                updateWaterLogTable(temp, ph, doVal, nh3);
+
+                // Auto-alert for critical values
+                if (nh3 > 0.45) {
+                    addAlert('danger', 'P01', '氨氮超标', `氨氮浓度达到${nh3.toFixed(2)} mg/L，接近危险阈值，建议立即换水。`);
+                }
+                if (doVal < 3.5) {
+                    addAlert('danger', 'P01', '溶解氧过低', `溶解氧降至${doVal.toFixed(1)} mg/L，需紧急增氧！`);
+                }
+            }
+
+            function updateWaterLogTable(temp, ph, doVal, nh3) {
+                const tbody = document.getElementById('waterLogTable');
+                if (!tbody) return;
+                const rating = (doVal > 5 && ph > 6.5 && ph < 8.5 && nh3 < 0.3) ? '优良' : (doVal > 4 ? '一般' : '较差');
+                const badgeClass = rating === '优良' ? 'badge-success' : (rating === '一般' ? 'badge-warning' :
+                'badge-danger');
+                const row = `
+              <tr>
+                <td>${nowStr()}</td>
+                <td>P01</td>
+                <td>${temp.toFixed(1)}°C</td>
+                <td>${ph.toFixed(1)}</td>
+                <td>${doVal.toFixed(1)} mg/L</td>
+                <td>${nh3.toFixed(2)} mg/L</td>
+                <td><span class="badge ${badgeClass}">${rating}</span></td>
+              </tr>`;
+                tbody.insertAdjacentHTML('afterbegin', row);
+                // Keep max 8 rows
+                while (tbody.children.length > 8) tbody.removeChild(tbody.lastChild);
+            }
+
+            function renderWaterQualityChart() {
+                const ctx = document.getElementById('waterQualityChart');
+                if (!ctx) return;
+                const labels = [];
+                for (let i = 19; i >= 0; i--) {
+                    labels.push(timeAgo(i * 30));
+                }
+                if (waterQualityChartInstance) waterQualityChartInstance.destroy();
+                waterQualityChartInstance = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: labels,
+                        datasets: [
+                            { label: '溶解氧', data: labels.map(() => randomBetween(3.5, 7.8)),
+                                borderColor: '#10b981', tension: 0.4, pointRadius: 0, borderWidth: 2 },
+                            { label: '氨氮', data: labels.map(() => randomBetween(0.05, 0.5)),
+                                borderColor: '#ef4444', tension: 0.4, pointRadius: 0, borderWidth: 2,
+                                borderDash: [5, 3] },
+                        ]
+                    },
+                    options: { responsive: true, plugins: { legend: { position: 'bottom',
+                            labels: { usePointStyle: true } } } }
+                });
+            }
+
+            function initWaterLogTable() {
+                const tbody = document.getElementById('waterLogTable');
+                if (!tbody) return;
+                let html = '';
+                for (let i = 0; i < 6; i++) {
+                    const temp = randomBetween(23, 30);
+                    const ph = randomBetween(6.5, 8.5);
+                    const doVal = randomBetween(4.0, 7.8);
+                    const nh3 = randomBetween(0.05, 0.35);
+                    const rating = doVal > 5 ? '优良' : '一般';
+                    const bc = rating === '优良' ? 'badge-success' : 'badge-warning';
+                    html += `<tr><td>${timeAgo(i*45)}</td><td>P0${randomInt(1,4)}</td><td>${temp.toFixed(1)}°C</td><td>${ph.toFixed(1)}</td><td>${doVal.toFixed(1)} mg/L</td><td>${nh3.toFixed(2)} mg/L</td><td><span class="badge ${bc}">${rating}</span></td></tr>`;
+                }
+                tbody.innerHTML = html;
+            }
+
+            // ==================== FEED ====================
+            let feedTrendChartInstance = null;
+
+            function initFeedLogTable() {
+                const tbody = document.getElementById('feedLogTable');
+                if (!tbody) return;
+                let html = '';
+                const times = ['06:30', '08:00', '10:30', '13:00', '15:30', '17:00'];
+                for (let i = 0; i < times.length; i++) {
+                    const pond = 'P0' + randomInt(1, 4);
+                    const amount = randomInt(8, 35);
+                    html += `<tr>
+                <td>${times[i]}</td>
+                <td>${pond}</td>
+                <td>${feedTypes[randomInt(0, feedTypes.length-1)]}</td>
+                <td><strong>${amount} kg</strong></td>
+                <td>操作员${randomInt(1,3)}</td>
+                <td><span class="badge badge-success">已完成</span></td>
+              </tr>`;
+                }
+                tbody.innerHTML = html;
+                document.getElementById('feedToday').innerHTML = times.length * randomInt(20, 40) +
+                    '<span style="font-size:14px;"> kg</span>';
+            }
+
+            function renderFeedTrendChart() {
+                const ctx = document.getElementById('feedTrendChart');
+                if (!ctx) return;
+                const labels = ['6天前', '5天前', '4天前', '3天前', '2天前', '昨天', '今天'];
+                const data = labels.map(() => randomInt(140, 220));
+                if (feedTrendChartInstance) feedTrendChartInstance.destroy();
+                feedTrendChartInstance = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: labels,
+                        datasets: [{ label: '投喂量 (kg)', data: data, backgroundColor: '#10b981',
+                            borderRadius: 8, barThickness: 28 }]
+                    },
+                    options: { responsive: true, plugins: { legend: { display: false } },
+                        scales: { y: { beginAtZero: false, min: 100 } } }
+                });
+            }
+
+            function doFeedNow() {
+                const pond = document.getElementById('feedPondSelect').value;
+                const amount = parseInt(document.getElementById('feedAmountSlider').value);
+                const resultDiv = document.getElementById('feedResult');
+                resultDiv.style.display = 'block';
+                resultDiv.style.background = '#d1fae5';
+                resultDiv.style.color = '#065f46';
+                resultDiv.innerHTML = `✅ <strong>投喂成功！</strong> 已向 <strong>${pond}</strong> 投喂 <strong>${amount} kg</strong> 饲料，预计到达时间：${nowStr()}`;
+                // Update feed log
+                const tbody = document.getElementById('feedLogTable');
+                const row = `<tr style="background:#f0fdf4;">
+              <td>${new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'})}</td>
+              <td>${pond.split(' ')[0]}</td>
+              <td>配合饲料A型</td>
+              <td><strong>${amount} kg</strong></td>
+              <td>手动操作</td>
+              <td><span class="badge badge-success">已完成</span></td>
+            </tr>`;
+                if (tbody) tbody.insertAdjacentHTML('afterbegin', row);
+                // Update stock
+                const stockEl = document.getElementById('feedStock');
+                const currentStock = parseInt(stockEl.textContent.replace(/[^0-9]/g, ''));
+                stockEl.innerHTML = (currentStock - amount) + '<span style="font-size:14px;"> kg</span>';
+                showToast(`✅ 已向${pond}投喂${amount}kg饲料`, 'info');
+            }
+
+            document.getElementById('feedAmountSlider').addEventListener('input', function() {
+                document.getElementById('feedAmountDisplay').textContent = this.value + ' kg';
+            });
+            document.getElementById('btnFeedNow').addEventListener('click', doFeedNow);
+            document.getElementById('btnFeedSchedule').addEventListener('click', () => {
+                showToast('📅 已加入投喂计划队列', 'info');
+            });
+
+            // ==================== DISEASE / ALERTS ====================
+            let alerts = [
+                { level: 'danger', time: timeAgo(25), pond: 'P03', type: '氨氮超标', desc: '氨氮浓度达0.52 mg/L，超出安全阈值',
+                    status: '待处理' },
+                { level: 'warning', time: timeAgo(60), pond: 'P01', type: '溶解氧偏低', desc: '溶解氧降至4.1 mg/L，需关注',
+                    status: '处理中' },
+                { level: 'warning', time: timeAgo(130), pond: 'P07', type: 'pH异常', desc: 'pH值升至8.7，可能影响摄食',
+                status: '待处理' },
+                { level: 'info', time: timeAgo(200), pond: 'P02', type: '设备维护提醒', desc: 'P02池增氧机到达保养周期',
+                status: '已处理' },
+                { level: 'info', time: timeAgo(350), pond: 'P05', type: '投喂异常提醒', desc: 'P05池昨日投喂量低于计划30%',
+                    status: '已处理' },
+            ];
+            let diseaseRiskChartInstance = null;
+
+            function addAlert(level, pond, type, desc) {
+                alerts.unshift({ level, time: nowStr(), pond, type, desc, status: '待处理' });
+                if (alerts.length > 20) alerts.pop();
+                renderAlertTable();
+                updateAlertStats();
+                const toastType = level === 'danger' ? 'danger' : 'warning';
+                showToast(`⚠️ 新预警：${pond} ${type}`, toastType);
+            }
+
+            function renderAlertTable() {
+                const tbody = document.getElementById('alertTable');
+                if (!tbody) return;
+                let html = '';
+                const levelBadge = { 'danger': 'badge-danger', 'warning': 'badge-warning', 'info': 'badge-info' };
+                const levelText = { 'danger': '🔴 严重', 'warning': '🟡 警告', 'info': '🔵 提示' };
+                alerts.forEach((a, i) => {
+                    html += `<tr>
+                <td><span class="badge ${levelBadge[a.level]}">${levelText[a.level]}</span></td>
+                <td>${a.time}</td>
+                <td><strong>${a.pond}</strong></td>
+                <td>${a.type}</td>
+                <td>${a.desc}</td>
+                <td><span class="badge ${a.status==='待处理'?'badge-warning':a.status==='处理中'?'badge-info':'badge-neutral'}">${a.status}</span></td>
+                <td>${a.status==='待处理'?`<button class="btn btn-sm btn-outline" onclick="window._handleAlert(${i})">处理</button>`:a.status==='处理中'?'进行中':'—'}</td>
+              </tr>`;
+                });
+                tbody.innerHTML = html;
+            }
+
+            function updateAlertStats() {
+                const critical = alerts.filter(a => a.level === 'danger' && a.status === '待处理').length;
+                const warning = alerts.filter(a => a.level === 'warning' && a.status === '待处理').length;
+                const info = alerts.filter(a => a.level === 'info').length;
+                const elCrit = document.getElementById('alertCritical');
+                const elWarn = document.getElementById('alertWarning');
+                const elInfo = document.getElementById('alertInfo');
+                if (elCrit) elCrit.textContent = critical;
+                if (elWarn) elWarn.textContent = warning;
+                if (elInfo) elInfo.textContent = info;
+                const statAlerts = document.getElementById('statAlerts');
+                if (statAlerts) statAlerts.textContent = critical + warning;
+            }
+
+            window._handleAlert = function(index) {
+                if (alerts[index] && alerts[index].status === '待处理') {
+                    alerts[index].status = '处理中';
+                    renderAlertTable();
+                    updateAlertStats();
+                    showToast('🔧 预警处理已启动，请关注处理进度', 'warning');
+                    // Auto-resolve after 5 seconds
+                    setTimeout(() => {
+                        if (alerts[index] && alerts[index].status === '处理中') {
+                            alerts[index].status = '已处理';
+                            renderAlertTable();
+                            updateAlertStats();
+                            showToast('✅ 预警已自动解除', 'info');
+                        }
+                    }, 5000);
+                }
+            };
+
+            function renderDiseaseRiskChart() {
+                const ctx = document.getElementById('diseaseRiskChart');
+                if (!ctx) return;
+                const labels = ['氨氮中毒', '缺氧', '细菌感染', '寄生虫', '水质恶化', '应激反应'];
+                const data = [35, 28, 18, 12, 22, 15];
+                if (diseaseRiskChartInstance) diseaseRiskChartInstance.destroy();
+                diseaseRiskChartInstance = new Chart(ctx, {
+                    type: 'radar',
+                    data: {
+                        labels: labels,
+                        datasets: [{ label: '风险指数', data: data, backgroundColor: 'rgba(239,68,68,0.15)',
+                            borderColor: '#ef4444', borderWidth: 2, pointBackgroundColor: '#ef4444',
+                            pointRadius: 5 }]
+                    },
+                    options: {
+                        responsive: true,
+                        scales: { r: { min: 0, max: 50, ticks: { stepSize: 10,
+                            display: false } } },
+                        plugins: { legend: { position: 'bottom' } }
+                    }
+                });
+            }
+
+            // ==================== MANAGEMENT ====================
+            function renderPondManageTable() {
+                const tbody = document.getElementById('pondManageTable');
+                if (!tbody) return;
+                let html = '';
+                for (let i = 0; i < 8; i++) {
+                    const count = randomInt(3000, 25000);
+                    const weight = randomBetween(15, 450);
+                    const date = new Date(Date.now() - randomInt(20, 180) * 86400000);
+                    const harvest = new Date(date.getTime() + randomInt(60, 180) * 86400000);
+                    html += `<tr>
+                <td><strong>P${String(i+1).padStart(2,'0')}</strong></td>
+                <td>${species[i % species.length]}</td>
+                <td>${date.toLocaleDateString('zh-CN')}</td>
+                <td>${count.toLocaleString()} 尾</td>
+                <td>${weight.toFixed(1)} g</td>
+                <td>${harvest.toLocaleDateString('zh-CN')}</td>
+                <td><span class="badge badge-success">养殖中</span></td>
+              </tr>`;
+                }
+                tbody.innerHTML = html;
+            }
+
+            function renderGrowthChart() {
+                const ctx = document.getElementById('growthChart');
+                if (!ctx) return;
+                const labels = ['第1周', '第2周', '第4周', '第6周', '第8周', '第10周', '第12周', '第14周'];
+                const p1 = [8, 22, 58, 105, 160, 210, 255, 295];
+                const p2 = [10, 28, 65, 120, 175, 225, 270, 310];
+                new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: labels,
+                        datasets: [
+                            { label: 'P01-南美白对虾', data: p1, borderColor: '#10b981',
+                                backgroundColor: 'rgba(16,185,129,0.08)', fill: true, tension: 0.4,
+                                pointRadius: 4 },
+                            { label: 'P02-草鱼', data: p2, borderColor: '#3b82f6',
+                                backgroundColor: 'rgba(59,130,246,0.06)', fill: true, tension: 0.4,
+                                pointRadius: 4 },
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: { legend: { position: 'bottom', labels: { usePointStyle: true } } },
+                        scales: { y: { title: { display: true, text: '平均体重 (g)' } } }
+                    }
+                });
+            }
+
+            function renderOpLogTable() {
+                const tbody = document.getElementById('opLogTable');
+                if (!tbody) return;
+                const ops = ['投喂饲料', '水质检测', '增氧机检查', '换水操作', '病害预防用药', '设备维护'];
+                let html = '';
+                for (let i = 0; i < 6; i++) {
+                    html +=
+                        `<tr><td>${timeAgo(i*randomInt(30,180))}</td><td>${ops[i]}</td><td>P0${randomInt(1,8)} - 操作完成</td></tr>`;
+                }
+                tbody.innerHTML = html;
+            }
+
+            // ==================== MARKET ====================
+            let marketPriceChartInstance = null;
+
+            function renderMarketTable() {
+                const tbody = document.getElementById('marketTable');
+                if (!tbody) return;
+                const items = [
+                    { name: '南美白对虾', spec: '30尾/kg', wholesale: 42, retail: 58, change: '+3.2%', trend: 'up' },
+                    { name: '草鱼', spec: '1.5-2kg', wholesale: 18, retail: 25, change: '-1.1%', trend: 'down' },
+                    { name: '罗非鱼', spec: '0.5-0.8kg', wholesale: 14, retail: 20, change: '+0.8%', trend: 'up' },
+                    { name: '鲈鱼', spec: '0.6-1kg', wholesale: 32, retail: 45, change: '+2.5%', trend: 'up' },
+                    { name: '鲤鱼', spec: '1-1.5kg', wholesale: 11, retail: 16, change: '-0.5%', trend: 'down' },
+                    { name: '鳜鱼', spec: '0.5-0.8kg', wholesale: 55, retail: 72, change: '+4.1%', trend: 'up' },
+                ];
+                let html = '';
+                items.forEach(item => {
+                    html += `<tr>
+                <td><strong>${item.name}</strong></td>
+                <td>${item.spec}</td>
+                <td>¥${item.wholesale}/kg</td>
+                <td>¥${item.retail}/kg</td>
+                <td style="color:${item.trend==='up'?'#10b981':'#ef4444'};font-weight:600;">${item.change}</td>
+                <td>${item.trend==='up'?'📈 上涨':'📉 下跌'}</td>
+              </tr>`;
+                });
+                tbody.innerHTML = html;
+            }
+
+            function renderMarketPriceChart() {
+                const ctx = document.getElementById('marketPriceChart');
+                if (!ctx) return;
+                const labels = [];
+                for (let i = 29; i >= 0; i--) {
+                    const d = new Date(Date.now() - i * 86400000);
+                    labels.push((d.getMonth() + 1) + '/' + d.getDate());
+                }
+                const shrimp = labels.map(() => randomBetween(38, 46));
+                const grassCarp = labels.map(() => randomBetween(16, 21));
+                if (marketPriceChartInstance) marketPriceChartInstance.destroy();
+                marketPriceChartInstance = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: labels,
+                        datasets: [
+                            { label: '南美白对虾 (¥/kg)', data: shrimp, borderColor: '#10b981',
+                                tension: 0.4, pointRadius: 0, borderWidth: 2.5 },
+                            { label: '草鱼 (¥/kg)', data: grassCarp, borderColor: '#3b82f6',
+                                tension: 0.4, pointRadius: 0, borderWidth: 2.5 },
+                        ]
+                    },
+                    options: { responsive: true, plugins: { legend: { position: 'bottom',
+                            labels: { usePointStyle: true } } } }
+                });
+            }
+
+            // ==================== REFRESH VISIBLE CHARTS ====================
+            function refreshVisibleCharts() {
+                const activePage = document.querySelector('.page.active');
+                if (!activePage) return;
+                const pageId = activePage.id;
+                if (pageId === 'page-dashboard') { renderDashboardChart();
+                    renderPondStatusTable(); }
+                if (pageId === 'page-water-quality') { renderWaterQualityChart(); }
+                if (pageId === 'page-feed') { renderFeedTrendChart(); }
+                if (pageId === 'page-disease') { renderDiseaseRiskChart();
+                    renderAlertTable();
+                    updateAlertStats(); }
+                if (pageId === 'page-management') { renderGrowthChart(); }
+                if (pageId === 'page-market') { renderMarketPriceChart(); }
+            }
+
+            // ==================== INIT ====================
+            function initAll() {
+                renderDashboardChart();
+                renderPondStatusTable();
+                initWaterLogTable();
+                initFeedLogTable();
+                renderFeedTrendChart();
+                renderAlertTable();
+                updateAlertStats();
+                renderDiseaseRiskChart();
+                renderPondManageTable();
+                renderGrowthChart();
+                renderOpLogTable();
+                renderMarketTable();
+                renderMarketPriceChart();
+                renderWaterQualityChart();
+            }
+
+            // Button events
+            document.getElementById('btnRefreshAll').addEventListener('click', () => {
+                simulateWaterData();
+                refreshVisibleCharts();
+                renderPondStatusTable();
+                showToast('🔄 所有数据已刷新', 'info');
+            });
+            document.getElementById('btnSimulateWater').addEventListener('click', () => {
+                simulateWaterData();
+                renderWaterQualityChart();
+                showToast('💧 水质数据已模拟刷新', 'info');
+            });
+            document.getElementById('btnSimulateAlert').addEventListener('click', () => {
+                const types = ['氨氮超标', '溶解氧过低', 'pH异常', '设备故障', '异常死亡'];
+                const levels = ['danger', 'warning', 'warning', 'info', 'danger'];
+                const idx = randomInt(0, types.length - 1);
+                addAlert(levels[idx], 'P0' + randomInt(1, 8), types[idx], `模拟预警：${types[idx]}，请及时处理。`);
+                renderDiseaseRiskChart();
+            });
+            document.getElementById('btnAddPond').addEventListener('click', () => {
+                showToast('🏭 功能演示：添加养殖池表单已打开（模拟）', 'info');
+            });
+            document.getElementById('pondSelect').addEventListener('change', function() {
+                if (this.value !== 'all') {
+                    simulateWaterData();
+                    showToast(`已切换至 ${this.value} 的数据视图`, 'info');
+                }
+            });
+
+            // Init everything
+            initAll();
+
+            // Auto-simulate water data periodically
+            setInterval(() => {
+                const activePage = document.querySelector('.page.active');
+                if (activePage && activePage.id === 'page-water-quality') {
+                    simulateWaterData();
+                }
+                updateClock();
+            }, 30000);
+
+            console.log('🐟 SmartAqua 智慧养殖管理系统已就绪');
+            console.log('📊 功能模块：系统总览 | 水质监控 | 饲料投喂 | 病害预警 | 养殖管理 | 市场信息');
+            console.log('💡 提示：点击侧边栏切换模块，使用各页面按钮进行交互演示');
+            console.log('🔗 所有数据均为模拟数据，用于演示系统功能逻辑');
+        })();
+    </script>
+</body>
+</html>
